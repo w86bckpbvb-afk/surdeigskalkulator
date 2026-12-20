@@ -68,6 +68,7 @@ button.step{width:44px;padding:0;background:transparent;color:var(--ink);border:
 .flour input[type=number]{padding-right:26px}
 .pct{position:relative}.pct::after{content:"%";position:absolute;right:10px;top:10px;color:var(--mute)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.resacts{margin-top:28px}
 .list{list-style:none;padding:0;margin:12px 0 0}
 .list li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .list li .n{flex:1 1 140px;font-weight:500}
@@ -91,7 +92,7 @@ details li{margin:6px 0}
     <div><span class="pill" id="hydPill">Hydrering 75 %</span></div>
     <table id="tbl"><thead><tr><th>Ingrediens</th><th>Gram</th></tr></thead><tbody></tbody></table>
     <div id="warns" aria-live="polite"></div>
-    <div class="acts"><button id="share">Del oppskrift</button><button class="ghost" id="unck">Fjern avkrysninger</button></div>
+    <div class="acts resacts"><button id="share">Del oppskrift</button><button class="ghost" id="unck">Fjern avkrysninger</button></div>
     <p class="status" id="shareStatus" role="status"></p>
     <div id="shareBox" hidden><label for="shareTxt">Marker teksten og kopier den</label><textarea id="shareTxt" readonly rows="10"></textarea></div>
   </div>
