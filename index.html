@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="20261220114649">
+<meta name="app-version" content="20261220162623">
 <meta name="theme-color" content="#3b2416">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -147,6 +147,8 @@ details li{margin:6px 0}
     <div class="acts"><button id="save">Lagre</button><button class="ghost" id="saveNew" hidden>Lagre som ny</button><button class="ghost" id="newR">Ny oppskrift</button></div>
     <p class="status" id="saveStatus" role="status"></p>
     <ul class="list" id="list"></ul>
+    <div class="acts"><button class="ghost" id="backup">Ta sikkerhetskopi</button><button class="ghost" id="restoreBtn">Hent inn oppskrifter</button></div>
+    <div id="bkBox" hidden><label for="bkTxt" id="bkLbl">Sikkerhetskopi</label><textarea id="bkTxt" rows="6"></textarea><div class="acts"><button id="bkGo" hidden>Hent inn</button><button class="ghost" id="bkClose">Lukk</button></div></div>
   </section>
 
   <details>
@@ -255,6 +257,10 @@ document.addEventListener('click',e=>{
   else if(b.id==='addFlour'){st.flours.push({name:'',pct:0});drawFlours();render();document.querySelector(`[data-fi="${st.flours.length-1}"]`).focus()}
   else if(b.id==='share')share();
   else if(b.id==='unck'){st.checked={};render()}
+  else if(b.id==='backup')backup();
+  else if(b.id==='restoreBtn'){$('bkLbl').textContent='Lim inn en sikkerhetskopi';$('bkTxt').value='';$('bkGo').hidden=false;$('bkBox').hidden=false;$('bkTxt').focus()}
+  else if(b.id==='bkGo')restore();
+  else if(b.id==='bkClose')$('bkBox').hidden=true;
   else if(b.id==='save')save(false);
   else if(b.id==='saveNew')save(true);
   else if(b.id==='newR'){st=JSON.parse(JSON.stringify(DEF));writeFields();render();msg('Ny oppskrift med standardverdier.')}
@@ -279,6 +285,23 @@ async function share(){
   if(navigator.share){try{await navigator.share({title:st.name||'Surdeigsoppskrift',text});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text);out.textContent='Oppskriften er kopiert. Lim den inn der du vil.';return}catch{}
   $('shareTxt').value=text;$('shareBox').hidden=false;$('shareTxt').focus();$('shareTxt').select();
+}
+async function backup(){
+  const text='SURDEIG1 '+JSON.stringify(recipes.map(r=>({...r})));
+  if(!recipes.length){msg('Du har ingen oppskrifter å ta kopi av.');return}
+  if(navigator.share){try{await navigator.share({title:'Surdeig sikkerhetskopi',text});msg('Sikkerhetskopien er delt. Ta vare på den, for eksempel i Notater.');return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text);msg('Sikkerhetskopien er kopiert. Lim den inn i for eksempel Notater.');return}catch{}
+  $('bkLbl').textContent='Marker og kopier teksten';$('bkTxt').value=text;$('bkGo').hidden=true;$('bkBox').hidden=false;$('bkTxt').select();
+}
+async function restore(){
+  const t=$('bkTxt').value.trim();let arr;
+  try{arr=JSON.parse(t.replace(/^SURDEIG1\s*/,''));if(!Array.isArray(arr))throw 0}catch{msg('Fant ingen oppskrifter i teksten. Lim inn hele sikkerhetskopien.');return}
+  let n=0;for(const r of arr){if(!r||typeof r!=='object'||!Array.isArray(r.flours))continue;
+    const d={name:String(r.name||'Uten navn').slice(0,80),loaves:+r.loaves||1,weight:+r.weight||0,hyd:+r.hyd||0,starter:+r.starter||0,salt:+r.salt||0,sHyd:+r.sHyd||100,
+      flours:r.flours.map(f=>({name:String(f.name||''),pct:+f.pct||0})),adds:(Array.isArray(r.adds)?r.adds:[]).map(f=>({name:String(f.name||''),pct:+f.pct||0})),updated:+r.updated||Date.now()};
+    const id=/^[A-Za-z0-9_-]{1,40}$/.test(r.id||'')?r.id:'r'+Date.now().toString(36)+n;d.id=id;
+    try{await store.put(id,d);n++}catch{}}
+  $('bkBox').hidden=true;msg(n?`Hentet inn ${n} oppskrift${n>1?'er':''}.`:'Fant ingen oppskrifter å hente inn.');
 }
 function msg(t){$('saveStatus').textContent=t}
 
@@ -312,13 +335,23 @@ function drawList(){
 
 /* Lagring: db (privat per bruker) med localStorage som reserve */
 const LS='surdeig.recipes.v1';
+/* IndexedDB som ekstra kopi: overlever bedre enn localStorage på iPhone */
+const idb=(()=>{let P;const open=()=>P||(P=new Promise((ok,no)=>{const r=indexedDB.open('surdeig',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+  const tx=(m,f)=>open().then(d=>new Promise((ok,no)=>{const t=d.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)}));
+  return {get:k=>tx('readonly',s=>s.get(k)).catch(()=>undefined),set:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>{})}})();
 function localStore(){
   const rd=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return{}}};
-  const wr=o=>localStorage.setItem(LS,JSON.stringify(o));
+  const wr=o=>{let ok=false;try{localStorage.setItem(LS,JSON.stringify(o));ok=true}catch{}return idb.set(LS,o).then(()=>{if(!ok&&!window.indexedDB)throw new Error('Lagring er ikke tilgjengelig her')})};
   return {kind:'local',
-    put:async(id,d)=>{const o=rd();o[id]=d;wr(o);recipes=Object.values(o);drawList()},
-    del:async id=>{const o=rd();delete o[id];wr(o);recipes=Object.values(o);drawList()},
-    start(){recipes=Object.values(rd());drawList()}};
+    put:async(id,d)=>{const o=rd();o[id]=d;await wr(o);recipes=Object.values(o);drawList()},
+    del:async id=>{const o=rd();delete o[id];await wr(o);recipes=Object.values(o);drawList()},
+    async start(){
+      let o=rd();
+      if(!Object.keys(o).length){const b=await idb.get(LS);if(b&&Object.keys(b).length){o=b;try{localStorage.setItem(LS,JSON.stringify(o))}catch{}}}
+      else idb.set(LS,o);
+      recipes=Object.values(o);drawList();
+      try{navigator.storage?.persist?.()}catch{}
+    }};
 }
 store=localStore();
 $('list').innerHTML='<li class="note">Henter oppskrifter …</li>';
@@ -340,7 +373,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 <script>
-{const V='20261220114649';
+{const V='20261220162623';
 if('serviceWorker' in navigator){
   const had=!!navigator.serviceWorker.controller;let done=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
