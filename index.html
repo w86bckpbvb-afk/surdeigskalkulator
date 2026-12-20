@@ -30,7 +30,8 @@ header p{margin:6px 0 0;color:#e7d3bd}
 main{padding:0 16px 40px}
 .res{background:var(--bg);border:2px solid var(--crust);border-radius:16px;margin-top:-60px;padding:16px;box-shadow:0 8px 24px rgb(0 0 0/.15)}
 :root[data-theme=dark] .res,.res{border-color:light-dark(var(--crust),var(--wheat))}
-.big{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-bottom:10px}
+.big{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}.pill.alt{background:var(--panel);color:var(--ink)}
 .big b{font-size:40px;line-height:1;font-weight:800}
 .big span{color:var(--mute)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -92,7 +93,7 @@ details li{margin:6px 0}
 <main>
   <div class="res">
     <div class="big"><b id="tot">0 g</b><span id="totTxt"></span></div>
-    <div><span class="pill" id="hydPill">Hydrering 75 %</span></div>
+    <div class="pills"><span class="pill" id="hydPill">75 % hydrering</span><span class="pill alt" id="melPill"></span></div>
     <table id="tbl"><thead><tr><th>Ingrediens</th><th>Gram</th></tr></thead><tbody></tbody></table>
     <div id="warns" aria-live="polite"></div>
     <div class="acts resacts"><button class="step ico" id="unck" aria-label="Fjern avkrysninger" title="Fjern avkrysninger"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button><button class="step ico" id="share" aria-label="Del oppskrift" title="Del oppskrift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/></svg></button></div>
@@ -210,9 +211,10 @@ function fixBase(){
 function render(){
   fixBase();
   const r=calc(st);
-  $('tot').textContent=g(r.total);
-  $('totTxt').textContent=`deig, ${st.loaves||0} × ${(+st.weight||0).toLocaleString('nb-NO')} g · totalt mel ${g(r.F)}`;
-  $('hydPill').textContent='Hydrering i ferdig deig '+pc(r.F?100*(r.water+r.sWater)/(r.flour+r.sFlour):0);
+  $('tot').textContent=`${st.loaves||0} × ${(+st.weight||0).toLocaleString('nb-NO')} g`;
+  $('totTxt').textContent=`${g(r.total)} deig`;
+  $('melPill').textContent=`${g(r.F)} mel`;
+  $('hydPill').textContent=pc(r.F?100*(r.water+r.sWater)/(r.flour+r.sFlour):0)+' hydrering';
   const C=st.checked||(st.checked={});
   const ck=(k,label,cls='')=>`<tr class="${cls}${C[k]?' done':''}"><td><label class="ck"><input type="checkbox" data-ck="${k}"${C[k]?' checked':''}><span>${label}</span></label></td>`;
   const rows=r.flours.map((f,i)=>ck('f'+i,esc(f.name||'Mel'))+`<td class="g">${g(f.g)}</td></tr>`).join('')+
