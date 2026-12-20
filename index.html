@@ -68,7 +68,8 @@ button.step{width:44px;padding:0;background:transparent;color:var(--ink);border:
 .flour input[type=number]{padding-right:26px}
 .pct{position:relative}.pct::after{content:"%";position:absolute;right:10px;top:10px;color:var(--mute)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.resacts{margin-top:28px}
+.resacts{margin-top:28px;justify-content:flex-end}
+.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .list{list-style:none;padding:0;margin:12px 0 0}
 .list li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .list li .n{flex:1 1 140px;font-weight:500}
@@ -92,7 +93,7 @@ details li{margin:6px 0}
     <div><span class="pill" id="hydPill">Hydrering 75 %</span></div>
     <table id="tbl"><thead><tr><th>Ingrediens</th><th>Gram</th></tr></thead><tbody></tbody></table>
     <div id="warns" aria-live="polite"></div>
-    <div class="acts resacts"><button id="share">Del oppskrift</button><button class="ghost" id="unck">Fjern avkrysninger</button></div>
+    <div class="acts resacts"><button class="step ico" id="share" aria-label="Del oppskrift" title="Del oppskrift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/></svg></button><button class="step ico" id="unck" aria-label="Fjern avkrysninger" title="Fjern avkrysninger"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button></div>
     <p class="status" id="shareStatus" role="status"></p>
     <div id="shareBox" hidden><label for="shareTxt">Marker teksten og kopier den</label><textarea id="shareTxt" readonly rows="10"></textarea></div>
   </div>
