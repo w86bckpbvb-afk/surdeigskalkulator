@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3b2416">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Surdeig">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<title>Surdeigskalkulator</title>
+<meta name="claude:search" content="En mobilvennlig surdeigskalkulator på norsk. Du velger antall brød, vekt per brød, hydrering, andel starter, salt og fordeling av melsorter, og får mengdene i gram. Oppskrifter kan lagres, åpnes og slettes. Brun skorpefarge og hvete-gult, som en bakerlapp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#17100b);--ink:light-dark(#24160d,#f4ebe1);--mute:light-dark(#6e5a4b,#b9a796);
+--crust:#3b2416;--wheat:#f2b134;--panel:light-dark(#f7f1ea,#231910);--line:light-dark(#e6dacd,#3a2a1d);
+--warn:light-dark(#b3261e,#ff8a80);--field:light-dark(#ffffff,#1c140d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--crust);color:#fbf3e8;padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 76px calc(16px + env(safe-area-inset-left))}
+header .in,main{max-width:720px;margin:0 auto}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:6px 0 0;color:#e7d3bd}
+main{padding:0 16px 40px}
+.res{background:var(--bg);border:2px solid var(--crust);border-radius:16px;margin-top:-60px;padding:16px;box-shadow:0 8px 24px rgb(0 0 0/.15)}
+:root[data-theme=dark] .res,.res{border-color:light-dark(var(--crust),var(--wheat))}
+.big{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-bottom:10px}
+.big b{font-size:40px;line-height:1;font-weight:800}
+.big span{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{font-weight:500;color:var(--mute);font-size:14px}
+tr.sum td{font-weight:700;border-bottom:0;border-top:2px solid var(--mute)}
+.ck{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-size:16px;color:var(--ink);margin:0}
+.ck input{width:22px;height:22px;flex:none;accent-color:light-dark(var(--crust),var(--wheat))}
+tr.done td{color:var(--mute)}tr.done .ck span{text-decoration:line-through}
+tr.grp td{border-top:2px solid var(--mute)}
+tr.sub td{color:var(--mute);font-size:14px;padding-top:2px}
+td.g{font-weight:700;font-size:18px}
+.pill{display:inline-block;background:var(--wheat);color:#2b1a0e;border-radius:99px;padding:2px 10px;font-weight:700;font-size:14px}
+.warn{color:var(--warn);font-weight:500;margin:8px 0 0}
+section{margin-top:28px}
+h2{font-size:22px;margin:0 0 12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.f{background:var(--panel);border-radius:12px;padding:10px 12px}
+.row{display:flex;align-items:center;gap:6px}
+input,button{font:inherit;font-size:16px}
+textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--field);color:var(--ink)}
+input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--field);color:var(--ink)}
+input[type=number]{text-align:right}
+input[readonly]{background:var(--panel);font-weight:700}
+input:focus-visible,button:focus-visible{outline:3px solid var(--wheat);outline-offset:1px}
+.u{color:var(--mute);flex:none;width:1.4em}
+button{height:44px;border-radius:10px;border:0;padding:0 14px;background:var(--crust);color:#fff;font-weight:500;cursor:pointer;flex:none}
+:root[data-theme=dark] button:not(.ghost,.step){background:var(--wheat);color:#2b1a0e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) button:not(.ghost,.step){background:var(--wheat);color:#2b1a0e}}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.step{width:44px;padding:0;background:transparent;color:var(--ink);border:1px solid var(--line);font-size:20px}
+.flour{display:grid;grid-template-columns:minmax(0,1fr) 96px 44px;gap:8px;margin-bottom:8px;align-items:center}
+.flour input[type=number]{padding-right:26px}
+.pct{position:relative}.pct::after{content:"%";position:absolute;right:10px;top:10px;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.list{list-style:none;padding:0;margin:12px 0 0}
+.list li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li .n{flex:1 1 140px;font-weight:500}
+.list li .d{color:var(--mute);font-size:14px;width:100%}
+.note{color:var(--mute);font-size:14px}
+.status{min-height:1.5em;font-size:14px;color:var(--mute);margin-top:6px}
+details{margin-top:28px;background:var(--panel);border-radius:12px;padding:12px 14px}
+summary{cursor:pointer;font-weight:500;padding:10px 0}
+details li{margin:6px 0}
+@media(max-width:420px){.big b{font-size:34px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Surdeigskalkulator</h1>
+  <p id="loaded">Ny oppskrift</p>
+</div></header>
+<main>
+  <div class="res">
+    <div class="big"><b id="tot">0 g</b><span id="totTxt"></span></div>
+    <div><span class="pill" id="hydPill">Hydrering 75 %</span></div>
+    <table id="tbl"><thead><tr><th>Ingrediens</th><th>Gram</th></tr></thead><tbody></tbody></table>
+    <div id="warns" aria-live="polite"></div>
+    <div class="acts"><button id="share">Del oppskrift</button><button class="ghost" id="unck">Fjern avkrysninger</button></div>
+    <p class="status" id="shareStatus" role="status"></p>
+    <div id="shareBox" hidden><label for="shareTxt">Marker teksten og kopier den</label><textarea id="shareTxt" readonly rows="10"></textarea></div>
+  </div>
+
+  <section>
+    <h2>Brød</h2>
+    <div class="grid">
+      <div class="f"><label for="loaves">Antall brød</label>
+        <div class="row"><button class="step" data-s="loaves:-1" aria-label="Færre brød">−</button><input id="loaves" type="number" inputmode="numeric" min="1" step="1" value="2"><button class="step" data-s="loaves:1" aria-label="Flere brød">+</button></div></div>
+      <div class="f"><label for="weight">Vekt per brød (deig)</label>
+        <div class="row"><input id="weight" type="number" inputmode="decimal" min="1" step="10" value="900"><span class="u">g</span></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Deig</h2>
+    <div class="grid">
+      <div class="f"><label for="hyd">Hydrering i ferdig deig</label>
+        <div class="row"><input id="hyd" type="number" inputmode="decimal" step="1" value="75"><span class="u">%</span></div></div>
+      <div class="f"><label for="starter">Starter</label>
+        <div class="row"><input id="starter" type="number" inputmode="decimal" step="1" value="20"><span class="u">%</span></div></div>
+      <div class="f"><label for="salt">Salt</label>
+        <div class="row"><input id="salt" type="number" inputmode="decimal" step="0.1" value="2"><span class="u">%</span></div></div>
+      <div class="f"><label for="sHyd">Starterens hydrering</label>
+        <div class="row"><input id="sHyd" type="number" inputmode="decimal" step="5" value="100"><span class="u">%</span></div></div>
+    </div>
+    <p class="note">Hydreringen gjelder den ferdige deigen: alt vann delt på alt mel, også det som er i starteren. Starter og salt er også prosent av alt mel.</p>
+  </section>
+
+  <section>
+    <h2>Melsorter</h2>
+    <div id="flours"></div>
+    <div class="acts"><button class="ghost" id="addFlour">+ Legg til melsort</button></div>
+    <p class="status" id="flourSum"></p>
+  </section>
+
+  <section>
+    <h2>Tilsetninger</h2>
+    <div id="adds"></div>
+    <div class="acts"><button class="ghost" id="addAdd">+ Legg til tilsetning</button></div>
+    <p class="note">Frukt, nøtter, frø og lignende, i prosent av totalt mel. De er med i vekten per brød, men ikke i hydreringen.</p>
+  </section>
+
+  <section>
+    <h2>Mine oppskrifter</h2>
+    <div class="f"><label for="rname">Navn på oppskriften</label><input id="rname" type="text" placeholder="F.eks. Hverdagsbrød" maxlength="80"></div>
+    <div class="acts"><button id="save">Lagre</button><button class="ghost" id="saveNew" hidden>Lagre som ny</button><button class="ghost" id="newR">Ny oppskrift</button></div>
+    <p class="status" id="saveStatus" role="status"></p>
+    <ul class="list" id="list"></ul>
+  </section>
+
+  <details>
+    <summary>Slik regnes det (antakelser)</summary>
+    <ul>
+      <li>Hydrering, starter og salt er bakerprosent av <b>totalt mel</b>, der melet i starteren er med.</li>
+      <li>Vannet i starteren regnes med i hydreringen.</li>
+      <li>Den første melsorten er grunnmel og er alltid 100 % minus de andre, så melet summerer til 100 %.</li>
+      <li>Fordelingen av melsorter gjelder melet du tilsetter, ikke melet i starteren.</li>
+      <li>Total deigvekt = antall brød × vekt per brød, tilsetninger inkludert. Svinn under steking er ikke med.</li>
+      <li>Tilsetninger er prosent av totalt mel og regnes ikke med i hydreringen.</li>
+      <li>Gram rundes til hele gram, salt til en desimal.</li>
+    </ul>
+  </details>
+</main>
+
+<script id="calc">
+function calc(p){
+  const n=+p.loaves||0,w=+p.weight||0,H=(+p.hyd||0)/100,S=(+p.starter||0)/100,s=(+p.salt||0)/100,h=(+p.sHyd||0)/100;
+  const adds=(p.adds||[]),A=adds.reduce((a,x)=>a+(+x.pct||0),0)/100;
+  const total=n*w, F=total/(1+H+s+A);
+  const st=S*F, sFlour=st/(1+h), sWater=st-sFlour;
+  const flour=F-sFlour, water=H*F-sWater, salt=s*F;
+  const sum=(p.flours||[]).reduce((a,f)=>a+(+f.pct||0),0);
+  const flours=(p.flours||[]).map(f=>({name:f.name,g:sum?flour*(+f.pct||0)/sum:0,pct:F?100*(sum?flour*(+f.pct||0)/sum:0)/F:0}));
+  const addG=adds.map(x=>({name:x.name,g:F*(+x.pct||0)/100}));
+  return {total,F,st,sFlour,sWater,flour,water,salt,flours,sum,W:H*F,addG};
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const g=x=>Math.round(x).toLocaleString('nb-NO')+' g';
+const g1=x=>(Math.round(x*10)/10).toLocaleString('nb-NO')+' g';
+const pc=x=>(Math.round(x*10)/10).toLocaleString('nb-NO')+' %';
+const FIELDS=['loaves','weight','hyd','starter','salt','sHyd'];
+const DEF={loaves:2,weight:900,hyd:75,starter:20,salt:2,sHyd:100,flours:[{name:'Hvetemel',pct:80},{name:'Sammalt hvete',pct:20}],adds:[],name:'',id:null};
+let st=JSON.parse(JSON.stringify(DEF));
+let recipes=[], store=null, confirmDel=null;
+
+function readFields(){FIELDS.forEach(k=>st[k]=$(k).value===''?'':+$(k).value);st.name=$('rname').value}
+function writeFields(){FIELDS.forEach(k=>$(k).value=st[k]);$('rname').value=st.name||'';drawFlours();drawAdds()}
+
+function drawFlours(){
+  $('flours').innerHTML=st.flours.map((f,i)=>`<div class="flour">
+    <input type="text" aria-label="Melsort ${i+1}" data-fi="${i}" data-k="name" value="${esc(f.name)}" placeholder="Melsort">
+    <div class="pct"><input type="number" inputmode="decimal" aria-label="Andel ${i+1}" data-fi="${i}" data-k="pct" value="${esc(f.pct)}" ${i?'':'readonly id="basePct" title="Grunnmel: 100 % minus de andre melsortene"'}></div>
+    ${i?`<button class="step" data-del="${i}" aria-label="Fjern melsort ${i+1}">×</button>`:'<span class="note">Grunn</span>'}</div>`).join('');
+}
+function drawAdds(){
+  $('adds').innerHTML=st.adds.map((f,i)=>`<div class="flour">
+    <input type="text" aria-label="Tilsetning ${i+1}" data-ai="${i}" data-k="name" value="${esc(f.name)}" placeholder="F.eks. valnøtter">
+    <div class="pct"><input type="number" inputmode="decimal" aria-label="Andel tilsetning ${i+1}" data-ai="${i}" data-k="pct" value="${esc(f.pct)}"></div>
+    <button class="step" data-adel="${i}" aria-label="Fjern tilsetning ${i+1}">×</button></div>`).join('')||'<p class="note">Ingen tilsetninger.</p>';
+}
+function fixBase(){
+  const o=st.flours.slice(1).reduce((a,f)=>a+(+f.pct||0),0);
+  st.flours[0].pct=Math.round((100-o)*10)/10;
+  const b=$('basePct');if(b)b.value=st.flours[0].pct;
+}
+
+function render(){
+  fixBase();
+  const r=calc(st);
+  $('tot').textContent=g(r.total);
+  $('totTxt').textContent=`deig, ${st.loaves||0} × ${(+st.weight||0).toLocaleString('nb-NO')} g · totalt mel ${g(r.F)}`;
+  $('hydPill').textContent='Hydrering i ferdig deig '+pc(r.F?100*(r.water+r.sWater)/(r.flour+r.sFlour):0);
+  const C=st.checked||(st.checked={});
+  const ck=(k,label,cls='')=>`<tr class="${cls}${C[k]?' done':''}"><td><label class="ck"><input type="checkbox" data-ck="${k}"${C[k]?' checked':''}><span>${label}</span></label></td>`;
+  const rows=r.flours.map((f,i)=>ck('f'+i,esc(f.name||'Mel'))+`<td class="g">${g(f.g)}</td></tr>`).join('')+
+    ck('water','Vann','grp')+`<td class="g">${g(r.water)}</td></tr>`+
+    ck('salt','Salt')+`<td class="g">${g1(r.salt)}</td></tr>`+
+    ck('starter',`Starter <span class="note">${pc(+st.sHyd||0)}</span>`)+`<td class="g">${g(r.st)}</td></tr>`+
+    r.addG.map((a,i)=>ck('a'+i,esc(a.name||'Tilsetning'),i?'':'grp')+`<td class="g">${g(a.g)}</td></tr>`).join('')+
+    `<tr class="sum"><td>Totalt</td><td>${g(r.flour+r.water+r.st+r.salt+r.addG.reduce((a,x)=>a+x.g,0))}</td></tr>`;
+  document.querySelector('#tbl tbody').innerHTML=rows;
+  const w=[];
+  if(st.flours[0].pct<0)w.push(`De andre melsortene er til sammen over 100 %, så grunnmelet blir negativt. Senk andelene.`);
+  if(r.water<0)w.push('Starteren har mer vann enn hydreringen tillater. Senk starter-andelen eller øk hydreringen.');
+  if(r.flour<0)w.push('Starteren har mer mel enn deigen totalt. Senk starter-andelen.');
+  $('warns').innerHTML=w.map(t=>`<p class="warn">${t}</p>`).join('');
+  $('flourSum').textContent=`Den første melsorten er grunnmelet: ${pc(st.flours[0].pct)}, altså 100 % minus de andre.`;
+  $('loaded').textContent=st.id?(st.name||'Uten navn'):'Ny oppskrift';
+  $('saveNew').hidden=!st.id;
+  $('save').textContent=st.id?'Lagre endringer':'Lagre';
+  keep();
+}
+const CUR='surdeig.current.v1';
+function keep(){window.claude?.hot?.snapshot?.(()=>st);try{localStorage.setItem(CUR,JSON.stringify(st))}catch{}}
+
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.ck){(st.checked||(st.checked={}))[t.dataset.ck]=t.checked;t.closest('tr').classList.toggle('done',t.checked);keep();return}
+  if(t.dataset.ai!==undefined){const f=st.adds[+t.dataset.ai];f[t.dataset.k]=t.dataset.k==='pct'?(t.value===''?'':+t.value):t.value;render();return}
+  if(t.dataset.fi!==undefined){const f=st.flours[+t.dataset.fi];f[t.dataset.k]=t.dataset.k==='pct'?(t.value===''?'':+t.value):t.value;render();return}
+  if(FIELDS.includes(t.id)||t.id==='rname'){readFields();render()}
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s){const[k,d]=b.dataset.s.split(':');st[k]=Math.max(1,(+st[k]||0)+ +d);$(k).value=st[k];render()}
+  else if(b.dataset.del!==undefined){st.flours.splice(+b.dataset.del,1);drawFlours();render()}
+  else if(b.dataset.adel!==undefined){st.adds.splice(+b.dataset.adel,1);drawAdds();render()}
+  else if(b.id==='addAdd'){st.adds.push({name:'',pct:10});drawAdds();render();document.querySelector(`[data-ai="${st.adds.length-1}"]`).focus()}
+  else if(b.id==='addFlour'){st.flours.push({name:'',pct:0});drawFlours();render();document.querySelector(`[data-fi="${st.flours.length-1}"]`).focus()}
+  else if(b.id==='share')share();
+  else if(b.id==='unck'){st.checked={};render()}
+  else if(b.id==='save')save(false);
+  else if(b.id==='saveNew')save(true);
+  else if(b.id==='newR'){st=JSON.parse(JSON.stringify(DEF));writeFields();render();msg('Ny oppskrift med standardverdier.')}
+  else if(b.dataset.open){const r=recipes.find(x=>x.id===b.dataset.open);if(r){st=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(JSON.stringify(r)));writeFields();render();window.scrollTo({top:0,behavior:'smooth'});msg('')}}
+  else if(b.dataset.ask){const id=b.dataset.ask;confirmDel=id;drawList();document.querySelector('[data-yes]')?.focus()}
+  else if(b.dataset.no!==undefined){const id=confirmDel;confirmDel=null;drawList();[...document.querySelectorAll('[data-ask]')].find(x=>x.dataset.ask===id)?.focus()}
+  else if(b.dataset.yes){remove(b.dataset.yes)}
+});
+
+function recipeText(){
+  const r=calc(st),L=[];
+  if(st.name&&st.name.trim())L.push(st.name.trim());
+  L.push(`${st.loaves||0} brød à ${(+st.weight||0).toLocaleString('nb-NO')} g · hydrering ${pc(+st.hyd||0)}`,'');
+  r.flours.forEach(f=>L.push(`${f.name||'Mel'}: ${g(f.g)}`));
+  L.push('',`Vann: ${g(r.water)}`,`Salt: ${g1(r.salt)}`,`Starter (${pc(+st.sHyd||0)}): ${g(r.st)}`);
+  if(r.addG.length){L.push('');r.addG.forEach(a=>L.push(`${a.name||'Tilsetning'}: ${g(a.g)}`))}
+  L.push('',`Totalt: ${g(r.total)}`);
+  return L.join('\n');
+}
+async function share(){
+  const text=recipeText(),out=$('shareStatus');out.textContent='';$('shareBox').hidden=true;
+  if(navigator.share){try{await navigator.share({title:st.name||'Surdeigsoppskrift',text});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text);out.textContent='Oppskriften er kopiert. Lim den inn der du vil.';return}catch{}
+  $('shareTxt').value=text;$('shareBox').hidden=false;$('shareTxt').focus();$('shareTxt').select();
+}
+function msg(t){$('saveStatus').textContent=t}
+
+function payload(){return {name:st.name.trim()||'Uten navn',loaves:st.loaves,weight:st.weight,hyd:st.hyd,starter:st.starter,salt:st.salt,sHyd:st.sHyd,flours:st.flours.map(f=>({name:String(f.name),pct:+f.pct||0})),adds:st.adds.map(f=>({name:String(f.name),pct:+f.pct||0})),updated:Date.now()}}
+
+async function save(asNew){
+  readFields();
+  if(!st.name.trim()){msg('Gi oppskriften et navn først.');$('rname').focus();return}
+  const data=payload();
+  const id=(!asNew&&st.id)||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  data.id=id;
+  try{await store.put(id,data);st.id=id;msg('Lagret «'+data.name+'».');render()}
+  catch(e){msg('Kunne ikke lagre: '+(e?.message||e?.code||'ukjent feil'))}
+}
+async function remove(id){
+  try{await store.del(id);if(st.id===id){st.id=null;render()}confirmDel=null;drawList();$('rname').focus();msg('Oppskriften er slettet.')}
+  catch(e){msg('Kunne ikke slette: '+(e?.message||e?.code||'ukjent feil'))}
+}
+
+function drawList(){
+  const L=[...recipes].sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $('list').innerHTML=L.length?L.map(r=>{
+    const id=esc(r.id);
+    const d=`${r.loaves} × ${r.weight} g · ${r.hyd} % hydrering · ${r.starter} % starter`;
+    return `<li><span class="n">${esc(r.name)}</span>`+(confirmDel===r.id
+      ?`<span>Slette?</span><button data-yes="${id}">Ja, slett</button><button class="ghost" data-no>Avbryt</button>`
+      :`<button class="ghost" data-open="${id}">Åpne</button><button class="ghost" data-ask="${id}" aria-label="Slett ${esc(r.name)}">Slett</button>`)+
+      `<span class="d">${esc(d)}</span></li>`}).join('')
+    :'<li class="note">Ingen lagrede oppskrifter ennå.</li>';
+}
+
+/* Lagring: db (privat per bruker) med localStorage som reserve */
+const LS='surdeig.recipes.v1';
+function localStore(){
+  const rd=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return{}}};
+  const wr=o=>localStorage.setItem(LS,JSON.stringify(o));
+  return {kind:'local',
+    put:async(id,d)=>{const o=rd();o[id]=d;wr(o);recipes=Object.values(o);drawList()},
+    del:async id=>{const o=rd();delete o[id];wr(o);recipes=Object.values(o);drawList()},
+    start(){recipes=Object.values(rd());drawList()}};
+}
+store=localStore();
+$('list').innerHTML='<li class="note">Henter oppskrifter …</li>';
+
+(async()=>{
+  let db=null,uid=null;
+  try{db=await window.claude?.use?.('db');const u=await window.claude?.use?.('user');uid=await u?.id?.()}catch{}
+  if(!db||!uid){store.start();msg(window.claude?'Lagrer i denne nettleseren.':'');return}
+  const col=db.collection('data/users/'+uid);
+  store={kind:'db',put:(id,d)=>col.doc(id).set(d),del:id=>col.doc(id).delete()};
+  const timer=setTimeout(()=>{if(!recipes.length)$('list').innerHTML='<li class="note">Får ikke kontakt med lagringen ennå.</li>'},10000);
+  col.onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);recipes=s.docs.map(d=>({...d.data(),id:d.id}));drawList()},
+    e=>{clearTimeout(timer);$('list').innerHTML='<li class="note">Klarte ikke å hente oppskriftene.</li>'});
+})();
+
+function start(d){if(!(d&&d.flours))try{d=JSON.parse(localStorage.getItem(CUR)||'null')}catch{d=null}
+  if(d&&d.flours)st=Object.assign(JSON.parse(JSON.stringify(DEF)),d);writeFields();render()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
